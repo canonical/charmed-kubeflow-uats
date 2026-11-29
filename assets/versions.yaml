@@ -9,6 +9,7 @@ applications:
   envoy:
     channel: latest/
   istio-k8s:
+    optional: true
     channel: dev/
   istio-ingress-k8s-m2m:
     optional: true
