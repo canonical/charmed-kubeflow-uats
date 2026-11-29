@@ -3,9 +3,15 @@ applications:
     channel: latest/
   argo-controller:
     channel: latest/
+  dex-auth:
+    optional: true
+    channel: latest/
   envoy:
     channel: latest/
+  istio-k8s:
+    channel: dev/
   istio-ingress-k8s-m2m:
+    optional: true
     channel: dev/
   istio-ingress-k8s-ui:
     channel: dev/
@@ -50,6 +56,9 @@ applications:
   metacontroller-operator:
     channel: latest/
   mlmd:
+    channel: latest/
+  oidc-gatekeeper:
+    optional: true
     channel: latest/
   pvcviewer-operator:
     channel: latest/

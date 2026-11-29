@@ -20,9 +20,7 @@ from notebook_jobs import discover_notebooks, notebook_matches_filter
 
 log = logging.getLogger(__name__)
 
-BUNDLE_URL_SIDECAR = "file:assets/versions-sidecar.yaml"
-BUNDLE_URL_AMBIENT = "file:assets/versions-ambient.yaml"
-BUNDLE_URL_AMBIENT_IAM = "file:assets/versions-ambient-iam.yaml"
+BUNDLE_URL = "file:assets/versions.yaml"
 TESTS_IMAGE = "ghcr.io/kubeflow/kubeflow/notebook-servers/jupyter-scipy:v1.10.0"
 
 NOTEBOOK_DIRS = {
@@ -319,12 +317,7 @@ def pytest_configure(config):
     if config.getoption("--bundle") is not None:
         return
 
-    if config.getoption("--include-iam-m2m-tests") or config.getoption("--include-iam-ui-tests"):
-        config.option.bundle = BUNDLE_URL_AMBIENT_IAM
-    elif config.getoption("--include-ambient-tests"):
-        config.option.bundle = BUNDLE_URL_AMBIENT
-    else:
-        config.option.bundle = BUNDLE_URL_SIDECAR
+    config.option.bundle = BUNDLE_URL
 
 
 def pytest_collection_modifyitems(config, items):  # noqa C901
