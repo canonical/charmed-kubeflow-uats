@@ -305,7 +305,7 @@ def test_bundle_correctness(juju: pytest.FixtureRequest, charm_list: pytest.Fixt
 
     # Check that the version is the one expected by this set of tests
     for name, channel_regex in charm_list.items():
-        if name not in status.app:
+        if name not in status.apps:
             assert charm_list["optional"], f"Required charm {name} not found in deployment"
             continue
 
