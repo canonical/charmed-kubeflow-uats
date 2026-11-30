@@ -421,7 +421,7 @@ def grant_mlflow_workspace(
     grant, unless ``keep_artifacts`` is set.
 
     Args:
-        juju: A Jubilant handle to the MLflow model.
+        juju: A Jubilant handle to the Juju model in which to deploy the data-integrator
         app: The name of the data-integrator application; use a distinct one per suite so that
             the grants of different suites never clash.
         user: The MLflow username to grant, e.g. an OAuth client id.
