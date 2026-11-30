@@ -384,6 +384,8 @@ def pytest_collection_modifyitems(config, items):  # noqa C901
     # ones otherwise:
     is_mlflow_standalone = config.getoption("--mlflow-standalone", default=False)
     for item in items:
+        # Only the tests in the iam/ and cos/ directories are deployment-specific; any other
+        # test (e.g. notebook-based ones) is not skipped here:
         suite = next((suite for suite in ("iam", "cos") if f"/{suite}/" in item.nodeid), None)
         if suite is None:
             continue
