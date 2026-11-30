@@ -196,9 +196,9 @@ def wait_for_metric_value(
     app: str,
     metric: str,
     labels: dict[str, str],
-    minimum: float = 0,
+    expected: float | None = None,
 ) -> float:
-    """Wait for a metric of an application to have a value of at least the minimum, and return it.
+    """Wait for a metric of an application to have the expected value, if any, and return it.
 
     The metric is selected by the application's Juju topology and the given labels. Should several
     series match (e.g. one per unit), the highest of their values is considered.
@@ -212,7 +212,8 @@ def wait_for_metric_value(
     samples = query_prometheus(prometheus_url, f"{metric}{{{matchers}}}")
     assert samples, f"Prometheus has no samples of {metric}{{{matchers}}}"
     value = max(float(sample["value"][1]) for sample in samples)
-    assert value >= minimum, f"{metric}{{{matchers}}} is {value:g}, expected at least {minimum:g}"
+    if expected is not None:
+        assert value == expected, f"{metric}{{{matchers}}} is {value:g}, expected {expected:g}"
     return value
 
 

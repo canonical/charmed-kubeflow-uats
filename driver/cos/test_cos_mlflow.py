@@ -205,7 +205,7 @@ def test_new_experiment_updates_workspace_metric(
             MLFLOW_SERVER_APP,
             WORKSPACE_METRIC,
             labels,
-            minimum=before + 1,
+            expected=before + 1,
         )
         log.info(f"✓ The experiment count of workspace '{mlflow_workspace}' rose to {after:g}.")
     finally:
