@@ -17,6 +17,8 @@ mlflow-server:
     - mlflow_workspace_metric
     # traffic metrics of the tracking server, re-exposed by the exporter:
     - mlflow_http_request_total
+    # the exporter's own Python process metrics
+    - process_cpu_seconds_total
   alert_rules:
     - KubeflowServiceDown
     - KubeflowServiceIsNotStable
