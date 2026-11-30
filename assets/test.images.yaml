@@ -31,7 +31,7 @@ charms:
       image: docker.io/charmedkubeflow/kfp-launcher:2.18.0-9bac0a6-20261118142823
     - file: charms/kfp-profile-controller/src/default-custom-images.json
       path: frontend
-      image: docker.io/misohu/frontend:2.18.0
+      image: docker.io/charmedkubeflow/frontend:2.18.0-e78318d-20261123142434
     - file: charms/kfp-profile-controller/src/default-custom-images.json
       path: visualization_server
       image: docker.io/charmedkubeflow/visualization-server:2.18.0-a81e35c-20261119220903
