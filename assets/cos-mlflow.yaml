@@ -7,21 +7,20 @@
 # * dashboards: the titles of the dashboards bundled with the charm, under
 #   src/grafana_dashboards/.
 # * logs: whether the logs of the application are forwarded to Loki.
-applications:
-  # https://github.com/canonical/mlflow-operator
-  mlflow-server:
-    metrics:
-      # resource counts exported by the mlflow-prometheus-exporter container, across the whole
-      # deployment and per workspace (the charm always enables workspaces, and MLflow always has
-      # its reserved `default` workspace)
-      - mlflow_metric
-      - mlflow_workspace_metric
-      # traffic metrics of the tracking server, re-exposed by the exporter:
-      - mlflow_http_request_total
-    alert_rules:
-      - KubeflowServiceDown
-      - KubeflowServiceIsNotStable
-      - MLFlowRequestDurationTooLong
-    dashboards:
-      - MLflow metrics Dashboard
-    logs: true
+# https://github.com/canonical/mlflow-operator
+mlflow-server:
+  metrics:
+    # resource counts exported by the mlflow-prometheus-exporter container, across the whole
+    # deployment and per workspace (the charm always enables workspaces, and MLflow always has
+    # its reserved `default` workspace)
+    - mlflow_metric
+    - mlflow_workspace_metric
+    # traffic metrics of the tracking server, re-exposed by the exporter:
+    - mlflow_http_request_total
+  alert_rules:
+    - KubeflowServiceDown
+    - KubeflowServiceIsNotStable
+    - MLFlowRequestDurationTooLong
+  dashboards:
+    - MLflow metrics Dashboard
+  logs: true

@@ -55,7 +55,7 @@ retry_for_five_minutes = tenacity.retry(
 
 def load_expected_telemetry(path: Path) -> dict[str, dict]:
     """Return the telemetry expected in COS, by application, as listed in the given file."""
-    return yaml.safe_load(path.read_text())["applications"]
+    return yaml.safe_load(path.read_text())
 
 
 def apps_expecting(expected_telemetry: dict[str, dict], signal: str) -> list[str]:
@@ -150,7 +150,14 @@ def query_prometheus(prometheus_url: str, query: str) -> list[dict]:
 
 
 def get_prometheus_alert_rules(prometheus_url: str) -> list[dict]:
-    """Return the alert rules loaded by Prometheus."""
+    """Return the alert rules loaded by Prometheus.
+
+    Prometheus organises its rules in groups, which the charm libraries name after the Juju
+    topology of the application providing them (COS Lite's own rules have groups of their own).
+    The groups are irrelevant to the tests, so the rules of all of them are flattened into a
+    single list. This is safe as it is read-only, and the callers pick the rules of their
+    application by the Juju topology labels of each rule.
+    """
     body = _get_json(f"{prometheus_url}/api/v1/rules", params={"type": "alert"})
     return [rule for group in body["data"]["groups"] for rule in group["rules"]]
 
