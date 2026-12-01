@@ -105,9 +105,12 @@ def charm_list(request: pytest.FixtureRequest):
     suffixes = ["edge", "beta", "candidate", "stable"]
 
     return {
-        app_name: reduce(
-            lambda channel, suffix: channel.removesuffix(suffix), suffixes, charm["channel"]
-        )
+        app_name: {
+            "regex": reduce(
+                lambda channel, suffix: channel.removesuffix(suffix), suffixes, charm["channel"]
+            ),
+            "optional": bool(charm.get("optional", False)),
+        }
         for app_name, charm in bundle["applications"].items()
     }
 
@@ -301,16 +304,22 @@ def test_bundle_correctness(juju: pytest.FixtureRequest, charm_list: pytest.Fixt
     status = juju.status()
 
     # Check that the version is the one expected by this set of tests
+    charms = []
     for name, channel_regex in charm_list.items():
+        if name not in status.apps:
+            assert channel_regex["optional"], f"Required charm {name} not found in deployment"
+            continue
+
         app_channel = status.apps[name].charm_channel
-        assert re.compile(channel_regex).match(
+        assert re.compile(channel_regex["regex"]).match(
             app_channel
         ), f"Failed bundle correctness check for charm {name}. Expected: {channel_regex} Found: {app_channel}"
+        charms.append(name)
 
     # Check that every charm of the bundle is active/idle
     juju.wait(
-        lambda status: jubilant.all_active(status, *charm_list)
-        and jubilant.all_agents_idle(status, *charm_list),
+        lambda status: jubilant.all_active(status, *charms)
+        and jubilant.all_agents_idle(status, *charms),
         error=jubilant.any_error,
         timeout=3600,
         delay=10,
