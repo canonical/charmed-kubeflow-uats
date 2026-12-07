@@ -5,7 +5,7 @@ charms:
     images:
     - file: charms/argo-controller/config.yaml
       path: options.executor-image.default
-      image: docker.io/charmedkubeflow/argoexec:3.7.17-71c8592-20261015075356
+      image: docker.io/charmedkubeflow/argoexec:4.1.6-08a5b60-20261202084040
   katib-operators:
     repo: https://github.com/canonical/katib-operators
     branch: main
@@ -51,7 +51,7 @@ charms:
     images:
     - file: config.yaml
       path: options.metacontroller-image.default
-      image: docker.io/charmedkubeflow/metacontroller:4.11.22-899b4ff-20261101041051
+      image: docker.io/charmedkubeflow/metacontroller:4.17.6-852d097-20261201213057
   training-operator:
     repo: https://github.com/canonical/training-operator
     branch: main
