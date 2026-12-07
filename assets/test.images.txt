@@ -1,8 +1,8 @@
-docker.io/charmedkubeflow/argoexec:3.7.17-71c8592-20261015075356
+docker.io/charmedkubeflow/argoexec:4.1.6-08a5b60-20261202084040
 docker.io/charmedkubeflow/frontend:2.18.0-e78318d-20261123142434
 docker.io/charmedkubeflow/kfp-driver:2.18.0-977ac3f-20261122124021
 docker.io/charmedkubeflow/kfp-launcher:2.18.0-9bac0a6-20261118142823
-docker.io/charmedkubeflow/metacontroller:4.11.22-899b4ff-20261101041051
+docker.io/charmedkubeflow/metacontroller:4.17.6-852d097-20261201213057
 docker.io/charmedkubeflow/sklearnserver:0.17.0-f21ce1c-20261110140307
 docker.io/charmedkubeflow/storage-initializer:0.17.0-07d37fb
 docker.io/charmedkubeflow/suggestion-goptuna:v0.19.0-3f14187
