@@ -1,3 +1,5 @@
 # pinning to 1.6.0 because of import problems for higher versions https://github.com/canonical/charmed-kubeflow-uats/issues/164 and https://github.com/canonical/charmed-kubeflow-uats/issues/84
 kubeflow-training==1.6.0
 tenacity
+# kubernetes>=37 validates request bodies as dicts, breaking SDKs that pass model objects
+kubernetes<37
