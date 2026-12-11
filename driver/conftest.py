@@ -36,8 +36,13 @@ NOTEBOOK_DIRS = {
 
 MLFLOW_STANDALONE_NOTEBOOK_DIR = f"{NOTEBOOK_DIRS['cpu']}/mlflow"
 
-# ClusterTrainingRuntimes copied as `<name>-gpu` with the GPU RuntimeClass for GPU Trainer tests
-GPU_TRAINING_RUNTIMES = ("torch-distributed", "deepspeed-distributed", "mlx-distributed")
+# ClusterTrainingRuntimes copied as `<name>-gpu` with the GPU RuntimeClass for GPU Trainer tests,
+# mapped to the env var exposing the name of the GPU copy to the notebooks
+GPU_TRAINING_RUNTIMES = {
+    "torch-distributed": "TORCH_GPU_RUNTIME",
+    "deepspeed-distributed": "DEEPSPEED_GPU_RUNTIME",
+    "mlx-distributed": "MLX_GPU_RUNTIME",
+}
 GPU_RUNTIMECLASS_NAME = "nvidia"
 
 
@@ -123,17 +128,19 @@ def gpu_training_runtimes(request: pytest.FixtureRequest):
     The TrainJob API cannot set `runtimeClassName`, and the notebooks' ServiceAccount
     (default-editor) cannot modify cluster-scoped ClusterTrainingRuntimes. Hence, once for the
     whole session, the driver creates a `<runtime>-gpu` copy of each runtime in
-    GPU_TRAINING_RUNTIMES using the `nvidia` RuntimeClass, which the notebooks then reference by
-    name, and deletes them at the end. This only happens when both GPU and Kubeflow Trainer tests
-    are included and at least one GPU Kubeflow Trainer notebook is selected.
+    GPU_TRAINING_RUNTIMES using the `nvidia` RuntimeClass and deletes them at the end. This only
+    happens when both GPU and Kubeflow Trainer tests are included and at least one GPU Kubeflow
+    Trainer notebook is selected.
+
+    Yields a mapping of env var -> name of each created runtime, which is passed to the notebooks.
     """
     if not _gpu_trainer_notebooks_selected(request.config):
-        yield []
+        yield {}
         return
 
     client = Client(trust_env=False)
-    created = []
-    for source_name in GPU_TRAINING_RUNTIMES:
+    created = {}
+    for source_name, env_var in GPU_TRAINING_RUNTIMES.items():
         try:
             source = client.get(CLUSTER_TRAINING_RUNTIME_RESOURCE, name=source_name)
         except ApiError as error:
@@ -153,14 +160,16 @@ def gpu_training_runtimes(request: pytest.FixtureRequest):
             field_manager="charmed-kubeflow-uats",
             force=True,
         )
-        created.append(name)
+        created[env_var] = name
 
     yield created
 
     if request.config.getoption("--keep-artifacts"):
-        log.info(f"Keeping ClusterTrainingRuntimes {created} (--keep-artifacts set)")
+        log.info(
+            f"Keeping ClusterTrainingRuntimes {list(created.values())} (--keep-artifacts set)"
+        )
         return
-    for name in created:
+    for name in created.values():
         assert_resource_deleted(client, CLUSTER_TRAINING_RUNTIME_RESOURCE, name)
 
 
