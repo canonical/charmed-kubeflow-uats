@@ -312,7 +312,7 @@ tox -e uats-remote -- --include-gpu-tests --filter "kfp"
 
 As shown in the example above, tests under the `gpu` directory follow the same filters with the rest of the tests.
 
-For the [GPU Kubeflow Trainer UAT](./tests/notebooks/gpu/kubeflow-trainer/), the driver creates a `torch-distributed-gpu` ClusterTrainingRuntime, i.e. a copy of `torch-distributed` using the `nvidia` RuntimeClass, and deletes it once the notebook has run. This is needed since the TrainJob API cannot set `runtimeClassName` and the notebook's ServiceAccount cannot manage ClusterTrainingRuntimes.
+For the [GPU Kubeflow Trainer UATs](./tests/notebooks/gpu/kubeflow-trainer/), the TrainJob API cannot set `runtimeClassName` and the notebooks' ServiceAccount cannot manage ClusterTrainingRuntimes. Hence, when both `--include-gpu-tests` and `--include-kubeflow-trainer-tests` are passed and at least one GPU Kubeflow Trainer notebook is selected, the driver creates, once at the beginning of the test session, the `torch-distributed-gpu`, `deepspeed-distributed-gpu` and `mlx-distributed-gpu` ClusterTrainingRuntimes. These are copies of the respective runtimes with the `nvidia` RuntimeClass set on all of their replicated jobs (including the launcher of MPI-based runtimes, which also acts as a training node). They are deleted at the end of the session, unless `--keep-artifacts` is passed. Runtimes missing from the cluster are skipped with a warning.
 
 ##### Taints and tolerations
 

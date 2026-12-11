@@ -1,13 +1,15 @@
 # Copyright 2023 Canonical Ltd.
 # See LICENSE file for licensing details.
 
+import copy
 import logging
 from pathlib import Path
 
 import pytest
 from _pytest.config.argparsing import Parser
-from lightkube import Client
+from lightkube import ApiError, Client
 from lightkube.generic_resource import load_in_cluster_generic_resources
+from lightkube.models.meta_v1 import ObjectMeta
 
 from driver.notebook_jobs import NotebookResult
 
@@ -17,6 +19,7 @@ from ingress import (
     restore_gateway_listener_hostnames,
 )
 from notebook_jobs import discover_notebooks, notebook_matches_filter
+from utils import CLUSTER_TRAINING_RUNTIME_RESOURCE, assert_resource_deleted
 
 log = logging.getLogger(__name__)
 
@@ -32,6 +35,10 @@ NOTEBOOK_DIRS = {
 }
 
 MLFLOW_STANDALONE_NOTEBOOK_DIR = f"{NOTEBOOK_DIRS['cpu']}/mlflow"
+
+# ClusterTrainingRuntimes copied as `<name>-gpu` with the GPU RuntimeClass for GPU Trainer tests
+GPU_TRAINING_RUNTIMES = ("torch-distributed", "deepspeed-distributed", "mlx-distributed")
+GPU_RUNTIMECLASS_NAME = "nvidia"
 
 
 @pytest.fixture(scope="module")
@@ -82,6 +89,79 @@ def patch_gateway(lightkube_client: Client, application_model: str):
     removed = remove_gateway_listener_hostnames(lightkube_client, *kserve_gateway)
     yield
     restore_gateway_listener_hostnames(lightkube_client, *kserve_gateway, removed)
+
+
+def _gpu_trainer_notebooks_selected(config) -> bool:
+    """Return whether any GPU Kubeflow Trainer notebook is selected for this run."""
+    if not (
+        config.getoption("--include-gpu-tests")
+        and config.getoption("--include-kubeflow-trainer-tests")
+    ) or config.getoption("--mlflow-standalone"):
+        return False
+    gpu_trainer_dir = (Path(NOTEBOOK_DIRS["gpu"]) / "kubeflow-trainer").resolve()
+    return any(
+        Path(path).is_relative_to(gpu_trainer_dir) for path in _select_notebooks(config).values()
+    )
+
+
+def _with_gpu_runtime_class(spec: dict) -> dict:
+    """Return a copy of a ClusterTrainingRuntime spec using the GPU RuntimeClass.
+
+    The RuntimeClass is set on every replicated job, since MPI-based runtimes (e.g. DeepSpeed,
+    MLX) run the launcher as a training node too, which hence also requests the GPUs.
+    """
+    spec = copy.deepcopy(spec)
+    for job in spec["template"]["spec"]["replicatedJobs"]:
+        job["template"]["spec"]["template"]["spec"]["runtimeClassName"] = GPU_RUNTIMECLASS_NAME
+    return spec
+
+
+@pytest.fixture(scope="session")
+def gpu_training_runtimes(request: pytest.FixtureRequest):
+    """Create GPU copies of the ClusterTrainingRuntimes for the GPU Kubeflow Trainer notebooks.
+
+    The TrainJob API cannot set `runtimeClassName`, and the notebooks' ServiceAccount
+    (default-editor) cannot modify cluster-scoped ClusterTrainingRuntimes. Hence, once for the
+    whole session, the driver creates a `<runtime>-gpu` copy of each runtime in
+    GPU_TRAINING_RUNTIMES using the `nvidia` RuntimeClass, which the notebooks then reference by
+    name, and deletes them at the end. This only happens when both GPU and Kubeflow Trainer tests
+    are included and at least one GPU Kubeflow Trainer notebook is selected.
+    """
+    if not _gpu_trainer_notebooks_selected(request.config):
+        yield []
+        return
+
+    client = Client(trust_env=False)
+    created = []
+    for source_name in GPU_TRAINING_RUNTIMES:
+        try:
+            source = client.get(CLUSTER_TRAINING_RUNTIME_RESOURCE, name=source_name)
+        except ApiError as error:
+            if error.status.code != 404:
+                raise
+            log.warning(f"ClusterTrainingRuntime {source_name} not found, skipping its GPU copy")
+            continue
+
+        name = f"{source_name}-gpu"
+        log.info(f"Applying ClusterTrainingRuntime {name}...")
+        # Apply rather than create, in case a previous run kept it (--keep-artifacts)
+        client.apply(
+            CLUSTER_TRAINING_RUNTIME_RESOURCE(
+                metadata=ObjectMeta(name=name, labels=source.metadata.labels),
+                spec=_with_gpu_runtime_class(source.spec),
+            ),
+            field_manager="charmed-kubeflow-uats",
+            force=True,
+        )
+        created.append(name)
+
+    yield created
+
+    if request.config.getoption("--keep-artifacts"):
+        log.info(f"Keeping ClusterTrainingRuntimes {created} (--keep-artifacts set)")
+        return
+    for name in created:
+        assert_resource_deleted(client, CLUSTER_TRAINING_RUNTIME_RESOURCE, name)
 
 
 def pytest_addoption(parser: Parser):
