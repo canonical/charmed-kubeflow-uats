@@ -312,6 +312,16 @@ tox -e uats-remote -- --include-gpu-tests --filter "kfp"
 
 As shown in the example above, tests under the `gpu` directory follow the same filters with the rest of the tests.
 
+The [GPU Kubeflow Trainer UATs](./tests/notebooks/gpu/kubeflow-trainer/) use the default ClusterTrainingRuntimes, since the TrainJob API cannot set `runtimeClassName`. Hence, `nvidia` must be the default runtime of the container runtime on the GPU nodes. With the [NVIDIA GPU Operator](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/index.html), this is the case when CDI is disabled (`cdi.enabled=false`, the default before v25.10.0) or when the `NVIDIA_RUNTIME_SET_AS_DEFAULT=true` env var is set on the toolkit (`toolkit.env`).
+
+The SQA CI deployment ensures this by passing these values to the GPU Operator ([`gpu-operator-values.yaml`](https://github.com/canonical/terragrunt-deployment-pipelines/blob/main/deployments/solutions/kubeflow/testflinger/gpu-operator-values.yaml)). On other clusters, set them when installing the GPU Operator, e.g. `--set cdi.enabled=false`, and check the setting on a GPU node before running the tests:
+
+```bash
+# Canonical Kubernetes; the NVIDIA toolkit writes a containerd drop-in config
+sudo grep default_runtime_name /etc/containerd/conf.d/99-nvidia.toml
+# expected output: default_runtime_name = "nvidia"
+```
+
 ##### Taints and tolerations
 
 If a [taint](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/) is used to prevent scheduling unintended workload to GPU nodes, a toleration is needed in order to enable GPU tests to schedule workloads. This is achieved via the `--toleration` argument which enables passing the sub-arguments `key, operator, value, effect, seconds`. For example:
