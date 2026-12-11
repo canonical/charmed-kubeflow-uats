@@ -71,10 +71,6 @@ spec:
             - name: MLFLOW_TRACKING_URI
               value: {{ mlflow_tracking_uri }}
             {% endif %}
-            {% for env_var, runtime_name in (gpu_training_runtimes or {}).items() %}
-            - name: {{ env_var }}
-              value: {{ runtime_name }}
-            {% endfor %}
           volumeMounts:
             - name: test-volume
               mountPath: /tests

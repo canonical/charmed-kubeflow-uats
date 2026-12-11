@@ -421,7 +421,6 @@ def _notebook_job_context(
     istio_mode,
     mlflow_workspace,
     mlflow_tracking_uri,
-    gpu_training_runtimes,
 ):
     """Build the Jinja context for rendering a single-notebook Job."""
     return {
@@ -442,7 +441,6 @@ def _notebook_job_context(
         "istio_mode": istio_mode,
         "mlflow_workspace": mlflow_workspace,
         "mlflow_tracking_uri": mlflow_tracking_uri,
-        "gpu_training_runtimes": gpu_training_runtimes,
     }
 
 
@@ -462,7 +460,6 @@ def test_notebook_workload(
     create_poddefault_on_proxy,
     create_poddefault_on_toleration,
     create_poddefault_on_security_policy,
-    gpu_training_runtimes,
     patch_gateway,
     mlflow_workspace: str,
     mlflow_tracking_uri: str,
@@ -497,7 +494,6 @@ def test_notebook_workload(
             istio_mode=istio_mode,
             mlflow_workspace=mlflow_workspace,
             mlflow_tracking_uri=mlflow_tracking_uri,
-            gpu_training_runtimes=gpu_training_runtimes,
         )
         manifest = render_notebook_job(str(JOB_TEMPLATE_FILE), context)
         result = run_notebook_job(

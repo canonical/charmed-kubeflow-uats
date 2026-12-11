@@ -32,13 +32,6 @@ PODDEFAULT_RESOURCE = create_namespaced_resource(
     plural="poddefaults",
 )
 
-CLUSTER_TRAINING_RUNTIME_RESOURCE = create_global_resource(
-    group="trainer.kubeflow.org",
-    version="v1alpha1",
-    kind="ClusterTrainingRuntime",
-    plural="clustertrainingruntimes",
-)
-
 
 @tenacity.retry(
     wait=tenacity.wait_exponential(multiplier=2, min=1, max=10),
