@@ -312,6 +312,8 @@ tox -e uats-remote -- --include-gpu-tests --filter "kfp"
 
 As shown in the example above, tests under the `gpu` directory follow the same filters with the rest of the tests.
 
+For the [GPU Kubeflow Trainer UAT](./tests/notebooks/gpu/kubeflow-trainer/), the driver creates a `torch-distributed-gpu` ClusterTrainingRuntime, i.e. a copy of `torch-distributed` using the `nvidia` RuntimeClass, and deletes it once the notebook has run. This is needed since the TrainJob API cannot set `runtimeClassName` and the notebook's ServiceAccount cannot manage ClusterTrainingRuntimes.
+
 ##### Taints and tolerations
 
 If a [taint](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/) is used to prevent scheduling unintended workload to GPU nodes, a toleration is needed in order to enable GPU tests to schedule workloads. This is achieved via the `--toleration` argument which enables passing the sub-arguments `key, operator, value, effect, seconds`. For example:

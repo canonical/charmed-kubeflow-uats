@@ -2,6 +2,7 @@
 # See LICENSE file for licensing details.
 
 import contextlib
+import copy
 import logging
 import os
 import re
@@ -15,6 +16,7 @@ import pytest
 import requests
 import yaml
 from lightkube import ApiError, Client, codecs
+from lightkube.generic_resource import create_global_resource
 from lightkube.models.meta_v1 import ObjectMeta
 from lightkube.resources.core_v1 import Namespace, ServiceAccount
 
@@ -64,6 +66,17 @@ PODDEFAULT_WITH_TOLERATION_PATH = Path("assets") / "gpu-toleration-poddefault.ya
 PODDEFAULT_WITH_SECURITY_POLICY_PATH = Path("tests") / "security-policy-poddefault.yaml.j2"
 
 KFP_PODDEFAULT_NAME = "access-ml-pipeline"
+
+CLUSTER_TRAINING_RUNTIME_RESOURCE = create_global_resource(
+    group="trainer.kubeflow.org",
+    version="v1alpha1",
+    kind="ClusterTrainingRuntime",
+    plural="clustertrainingruntimes",
+)
+GPU_TRAINER_NOTEBOOK_DIR = Path("tests") / "notebooks" / "gpu" / "kubeflow-trainer"
+GPU_TRAINING_RUNTIME_SOURCE = "torch-distributed"
+GPU_TRAINING_RUNTIME_NAME = "torch-distributed-gpu"
+GPU_RUNTIMECLASS_NAME = "nvidia"
 
 
 @pytest.fixture(scope="module")
@@ -277,6 +290,49 @@ def create_poddefault_on_security_policy(
         )
 
 
+@pytest.fixture(scope="function")
+def create_gpu_training_runtime(notebook, lightkube_client: Client, keep_artifacts: bool):
+    """Create a GPU ClusterTrainingRuntime for the GPU Kubeflow Trainer notebooks.
+
+    The TrainJob API cannot set `runtimeClassName`, and the notebook's ServiceAccount
+    (default-editor) cannot modify cluster-scoped ClusterTrainingRuntimes. Hence the driver
+    creates a copy of the `torch-distributed` runtime using the `nvidia` RuntimeClass, which the
+    notebook then references by name. The runtime is deleted once the notebook has run.
+    """
+    if not Path(notebook).is_relative_to(GPU_TRAINER_NOTEBOOK_DIR.resolve()):
+        yield
+        return
+
+    source = lightkube_client.get(
+        CLUSTER_TRAINING_RUNTIME_RESOURCE, name=GPU_TRAINING_RUNTIME_SOURCE
+    )
+    spec = copy.deepcopy(source.spec)
+    for job in spec["template"]["spec"]["replicatedJobs"]:
+        job["template"]["spec"]["template"]["spec"]["runtimeClassName"] = GPU_RUNTIMECLASS_NAME
+
+    log.info(f"Applying ClusterTrainingRuntime {GPU_TRAINING_RUNTIME_NAME}...")
+    # Apply rather than create, in case a previous run kept it (--keep-artifacts)
+    lightkube_client.apply(
+        CLUSTER_TRAINING_RUNTIME_RESOURCE(
+            metadata=ObjectMeta(name=GPU_TRAINING_RUNTIME_NAME, labels=source.metadata.labels),
+            spec=spec,
+        ),
+        field_manager="charmed-kubeflow-uats",
+        force=True,
+    )
+
+    yield
+
+    if keep_artifacts:
+        log.info(
+            f"Keeping ClusterTrainingRuntime {GPU_TRAINING_RUNTIME_NAME} (--keep-artifacts set)"
+        )
+        return
+    assert_resource_deleted(
+        lightkube_client, CLUSTER_TRAINING_RUNTIME_RESOURCE, GPU_TRAINING_RUNTIME_NAME
+    )
+
+
 @pytest.fixture(scope="module")
 def istio_mode(include_ambient: pytest.FixtureRequest):
     if include_ambient:
@@ -460,6 +516,7 @@ def test_notebook_workload(
     create_poddefault_on_proxy,
     create_poddefault_on_toleration,
     create_poddefault_on_security_policy,
+    create_gpu_training_runtime,
     patch_gateway,
     mlflow_workspace: str,
     mlflow_tracking_uri: str,
