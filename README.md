@@ -489,7 +489,7 @@ charms:
     images:
     - file: charms/kfp-api/config.yaml              # file defining the image (YAML or JSON)
       path: options.driver-image.default            # dotted key path of the image in that file
-      image: docker.io/charmedkubeflow/kfp-driver:2.16.0-cffd968
+      image: docker.io/charmedkubeflow/kfp-driver:2.18.0-977ac3f-20261122124021
 static:                                             # images not defined by charms, never auto-updated
 - docker.io/library/busybox:1.36
 ```
