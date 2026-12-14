@@ -1,3 +1,6 @@
-kubeflow
+# kubeflow 0.5.0 requires kubeflow-trainer-api<2.4, so pin the latest SDK compatible with the
+# generated API package matching the deployed Kubeflow Trainer version (as upstream does)
+kubeflow==0.4.1
+kubeflow-trainer-api==2.4.0
 pydantic<2.11
 tenacity
