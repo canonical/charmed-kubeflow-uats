@@ -541,4 +541,5 @@ future release.
 
 Set `GITHUB_TOKEN` to avoid GitHub rate limits. The
 [Update test images](.github/workflows/update-test-images.yaml) workflow runs weekly and opens a
-PR when images change. Unit tests for the script run with `tox -e scripts-unit`.
+PR when images change. When triggered manually, enable its `dry_run` input to only log the diff
+without opening PRs. Unit tests for the script run with `tox -e scripts-unit`.
