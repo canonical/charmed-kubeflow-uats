@@ -1,3 +1,6 @@
 # pin the highest katib version
 kubeflow-katib==0.19.0
 tenacity
+# kubernetes>=36 changed model type strings to "dict[str, str]", which the Katib and Training SDK
+# deserializers cannot parse, and >=37 validates request bodies as dicts
+kubernetes<36

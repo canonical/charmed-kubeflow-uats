@@ -23,7 +23,7 @@ log = logging.getLogger(__name__)
 BUNDLE_URL_SIDECAR = "file:assets/versions-sidecar.yaml"
 BUNDLE_URL_AMBIENT = "file:assets/versions-ambient.yaml"
 BUNDLE_URL_AMBIENT_IAM = "file:assets/versions-ambient-iam.yaml"
-TESTS_IMAGE = "ghcr.io/kubeflow/kubeflow/notebook-servers/jupyter-scipy:v1.10.0"
+TESTS_IMAGE = "ghcr.io/kubeflow/kubeflow/notebook-servers/jupyter-scipy:v1.11.1"
 
 NOTEBOOK_DIRS = {
     "cpu": "tests/notebooks/cpu",

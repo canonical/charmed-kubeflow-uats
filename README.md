@@ -25,7 +25,9 @@ in the [Run the tests](#run-the-tests) section.
       * [MLflow UATs](#run-mlflow-uats)
       * [Kubeflow+MLflow UATs](#run-kubeflow+mlflow-uats)
       * [Feast UATs](#run-feast-uats)
+      * [Kubeflow Trainer UATs](#run-kubeflow-trainer-uats)
    * [NVIDIA GPU UAT](#nvidia-gpu-uat)
+      * [Kubeflow Trainer GPU UATs](#kubeflow-trainer-gpu-uats)
    * [Ambient Integration Test](#ambient-integration-test)
    * [From SQA pipelines](#run-from-sqa-pipelines)
    * [Behind proxy](#run-behind-proxy)
@@ -297,6 +299,16 @@ tox -e feast-remote
 tox -e feast-local
 ```
 
+#### Run Kubeflow Trainer UATs
+
+By default, the Kubeflow Trainer UATs are not included in the `tox` environments. In order to include them, use the `--include-kubeflow-trainer-tests` flag. This runs only the **CPU** Trainer tests, i.e. the notebooks under [`tests/notebooks/kubeflow-trainer/`](./tests/notebooks/kubeflow-trainer/), e.g.
+
+```bash
+tox -e uats-remote -- --include-kubeflow-trainer-tests
+```
+
+The Trainer tests that require a GPU are covered in the [NVIDIA GPU UAT](#nvidia-gpu-uat) section.
+
 ### NVIDIA GPU UAT
 
 #### Run NVIDIA GPU UAT using the driver
@@ -337,6 +349,14 @@ tox -e uats-remote -- --include-gpu-tests --toleration key="MyKey" value="MyValu
 ```
 
 The driver will populate the [PodDefault](./assets/gpu-toleration-poddefault.yaml.j2) with the passed toleration values and apply it, ensuring that the toleration is added to workload pods requiring a GPU. Since most fields are optional, make sure that the toleration passed is a valid one by consulting relevant [Kubernetes docs](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/#scheduling).
+
+#### Kubeflow Trainer GPU UATs
+
+The notebooks under [`tests/notebooks/gpu/kubeflow-trainer/`](./tests/notebooks/gpu/kubeflow-trainer/) are not run by `--include-gpu-tests` alone. To include them, also pass `--include-kubeflow-trainer-tests`, e.g.
+
+```bash
+tox -e uats-remote -- --include-gpu-tests --include-kubeflow-trainer-tests
+```
 
 ### Ambient Integration Test
 
@@ -499,7 +519,7 @@ charms:
     images:
     - file: charms/kfp-api/config.yaml              # file defining the image (YAML or JSON)
       path: options.driver-image.default            # dotted key path of the image in that file
-      image: docker.io/charmedkubeflow/kfp-driver:2.16.0-cffd968
+      image: docker.io/charmedkubeflow/kfp-driver:2.18.0-977ac3f-20261122124021
 static:                                             # images not defined by charms, never auto-updated
 - docker.io/library/busybox:1.36
 ```
