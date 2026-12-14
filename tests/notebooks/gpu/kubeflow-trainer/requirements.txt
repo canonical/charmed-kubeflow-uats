@@ -16,11 +16,11 @@ durationpy==0.10
     # via kubernetes
 idna==3.11
     # via requests
-kubeflow==0.3.0
+kubeflow==0.4.1
     # via -r requirements.in
 kubeflow-katib-api==0.19.0
     # via kubeflow
-kubeflow-trainer-api==2.1.0
+kubeflow-trainer-api==2.4.0
     # via kubeflow
 kubernetes==35.0.0
     # via kubeflow
