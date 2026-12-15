@@ -10,14 +10,14 @@ applications:
     channel: latest/
   istio-k8s:
     optional: true
-    channel: dev/
+    channel: 1.31/
   istio-ingress-k8s-m2m:
     optional: true
-    channel: dev/
+    channel: 1.31/
   istio-ingress-k8s-ui:
-    channel: dev/
+    channel: 1.31/
   istio-beacon-k8s:
-    channel: dev/
+    channel: 1.31/
   jupyter-controller:
     channel: latest/
   jupyter-ui:
